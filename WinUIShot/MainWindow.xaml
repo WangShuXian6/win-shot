@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="WinUIShot.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="WinUIShot"
+    mc:Ignorable="d">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+            <Grid MaxWidth="920"
+                  Padding="24"
+                  HorizontalAlignment="Stretch"
+                  RowSpacing="20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Spacing="8">
+                    <TextBlock Text="截图工具设置"
+                               Style="{ThemeResource TitleTextBlockStyle}" />
+                    <TextBlock Text="调整截图模式、保存方式、JPG 质量和全局热键。"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="WrapWholeWords" />
+                </StackPanel>
+
+                <InfoBar x:Name="StatusInfoBar"
+                         Grid.Row="1"
+                         IsClosable="True"
+                         IsOpen="False" />
+
+                <StackPanel Grid.Row="2"
+                            Spacing="20">
+                    <CommandBar DefaultLabelPosition="Right"
+                                IsOpen="False">
+                        <AppBarButton Label="矩形截图"
+                                      Click="RectangleCaptureButton_Click"
+                                      AutomationProperties.Name="立即矩形截图">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE722;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton Label="窗口截图"
+                                      Click="WindowCaptureButton_Click"
+                                      AutomationProperties.Name="立即窗口截图">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE78B;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton Label="全屏截图"
+                                      Click="FullCaptureButton_Click"
+                                      AutomationProperties.Name="立即全屏截图">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE740;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                        <AppBarButton Label="应用设置"
+                                      Click="ApplySettingsButton_Click"
+                                      AutomationProperties.Name="应用设置">
+                            <AppBarButton.Icon>
+                                <FontIcon Glyph="&#xE73E;" />
+                            </AppBarButton.Icon>
+                        </AppBarButton>
+                    </CommandBar>
+
+                    <Grid ColumnSpacing="20"
+                          RowSpacing="20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="默认截图模式"
+                                       Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                            <ComboBox x:Name="DefaultModeComboBox"
+                                      MinWidth="260"
+                                      AutomationProperties.Name="默认截图模式">
+                                <ComboBoxItem Content="矩形截图" Tag="Rectangle" />
+                                <ComboBoxItem Content="窗口截图" Tag="Window" />
+                                <ComboBoxItem Content="全屏截图" Tag="FullScreen" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Spacing="8">
+                            <TextBlock Text="JPG 质量"
+                                       Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                            <NumberBox x:Name="QualityNumberBox"
+                                       Minimum="0"
+                                       Maximum="100"
+                                       SmallChange="1"
+                                       SpinButtonPlacementMode="Inline"
+                                       AutomationProperties.Name="JPG 质量，范围 0 到 100" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1"
+                                    Spacing="8">
+                            <TextBlock Text="保存策略"
+                                       Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                            <ComboBox x:Name="SaveBehaviorComboBox"
+                                      MinWidth="260"
+                                      AutomationProperties.Name="保存策略">
+                                <ComboBoxItem Content="仅复制到剪贴板" Tag="ClipboardOnly" />
+                                <ComboBoxItem Content="复制并自动保存" Tag="AutoSaveToDefaultFolder" />
+                                <ComboBoxItem Content="每次弹出另存为" Tag="AskEveryTime" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1"
+                                    Grid.Column="1"
+                                    Spacing="8">
+                            <TextBlock Text="全局热键"
+                                       Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                            <TextBox x:Name="HotkeyTextBox"
+                                     PlaceholderText="Ctrl+Shift+S"
+                                     AutomationProperties.Name="全局热键" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2"
+                                    Grid.ColumnSpan="2"
+                                    Spacing="8">
+                            <ToggleSwitch x:Name="CopyJpegFileToggle"
+                                          Header="复制为 JPG 文件"
+                                          OnContent="开启"
+                                          OffContent="关闭"
+                                          AutomationProperties.Name="复制为 JPG 文件" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="3"
+                                    Grid.ColumnSpan="2"
+                                    Spacing="8">
+                            <TextBlock Text="默认保存位置"
+                                       Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="SaveFolderTextBox"
+                                         IsReadOnly="True"
+                                         AutomationProperties.Name="默认保存位置" />
+                                <Button Grid.Column="1"
+                                        Content="选择目录"
+                                        Click="ChooseFolderButton_Click"
+                                        AutomationProperties.Name="选择默认保存目录" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <TextBlock Grid.Row="3"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           TextWrapping="WrapWholeWords"
+                           Text="截图完成后会复制到系统剪贴板；保存行为取决于当前策略。开启 JPG 文件复制后，支持文件粘贴的网站会优先收到 .jpg 文件。" />
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>

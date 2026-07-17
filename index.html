@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WinUIShot - 轻量 Windows 截图工具</title>
+  <meta name="description" content="WinUIShot 是一个基于 WinUI 3 的轻量 Windows 截图工具，支持矩形截图、全屏捕获、剪贴板复制、JPG 保存、全局热键和悬浮按钮。">
+  <link rel="icon" href="WinUIShot/Assets/AppIcon.ico">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050b18;
+      --panel: rgba(14, 31, 61, 0.74);
+      --panel-strong: rgba(21, 47, 86, 0.88);
+      --line: rgba(109, 209, 255, 0.36);
+      --text: #eff8ff;
+      --muted: #a8d9f1;
+      --accent: #58d4ff;
+      --warm: #ffb843;
+      font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 82% 8%, rgba(54, 194, 255, 0.26), transparent 34rem),
+        radial-gradient(circle at 16% 84%, rgba(255, 184, 67, 0.14), transparent 30rem),
+        linear-gradient(180deg, #050b18 0%, #07172f 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    a { color: inherit; }
+
+    .wrap {
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 28px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .brand img {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      box-shadow: 0 12px 34px rgba(25, 181, 255, 0.25);
+    }
+
+    nav {
+      display: flex;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    nav a {
+      text-decoration: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    nav a:hover { background: rgba(255, 255, 255, 0.08); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      padding: 42px 0 34px;
+    }
+
+    .hero-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+    }
+
+    .hero-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 28px;
+      align-items: center;
+      padding: 34px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(14, 31, 61, 0.88), rgba(9, 22, 45, 0.72));
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(44px, 8vw, 92px);
+      line-height: 0.98;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 20px 0 0;
+      max-width: 780px;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1.7;
+    }
+
+    .logo-card {
+      padding: 22px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .logo-card img {
+      display: block;
+      width: 100%;
+      border-radius: 14px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 8px;
+      border: 1px solid rgba(128, 218, 255, 0.55);
+      background: rgba(58, 172, 236, 0.18);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 650;
+    }
+
+    .button.primary {
+      background: linear-gradient(135deg, #42c9ff, #2670e8);
+      border-color: transparent;
+      color: #03111f;
+    }
+
+    section {
+      padding: 54px 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 48px);
+      letter-spacing: 0;
+    }
+
+    .section-head p {
+      margin: 0;
+      max-width: 560px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature,
+    .step,
+    .asset {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      padding: 22px;
+    }
+
+    .feature strong,
+    .step strong {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .feature p,
+    .step p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+      border-radius: 10px;
+      background: rgba(88, 212, 255, 0.14);
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .showcase {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .asset {
+      display: grid;
+      place-items: center;
+      min-height: 240px;
+      background: var(--panel-strong);
+    }
+
+    .asset img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    pre {
+      margin: 0;
+      overflow: auto;
+      padding: 22px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #020814;
+      color: #d8f3ff;
+      line-height: 1.7;
+    }
+
+    footer {
+      padding: 38px 0 52px;
+      color: var(--muted);
+      border-top: 1px solid rgba(128, 218, 255, 0.18);
+    }
+
+    @media (max-width: 860px) {
+      header,
+      .section-head {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .intro,
+      .showcase,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .intro { padding: 24px; }
+      nav { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <div class="brand">
+      <img src="WinUIShot/Assets/Brand/winuishot-icon.png" alt="">
+      <span>WinUIShot</span>
+    </div>
+    <nav aria-label="页面导航">
+      <a href="#features">功能</a>
+      <a href="#assets">品牌资产</a>
+      <a href="#build">构建运行</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <div class="hero-card">
+        <img src="WinUIShot/Assets/Brand/winuishot-hero.png" alt="WinUIShot 产品展示图">
+      </div>
+      <div class="intro">
+        <div>
+          <h1>截图这件小事，做得更顺手。</h1>
+          <p class="lead">WinUIShot 是一个 WinUI 3 桌面截图工具，支持矩形截图、全屏捕获、剪贴板复制、JPG 保存、全局热键和可拖动悬浮按钮。</p>
+          <div class="actions">
+            <a class="button primary" href="#build">查看构建命令</a>
+            <a class="button" href="README.md">打开 README</a>
+          </div>
+        </div>
+        <div class="logo-card">
+          <img src="WinUIShot/Assets/Brand/winuishot-logo-dark.png" alt="WinUIShot logo">
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="wrap">
+      <div class="section-head">
+        <h2>核心功能</h2>
+        <p>从日常截图路径出发：触发、框选、复制、保存、反馈。界面保持安静，动作尽量少打断。</p>
+      </div>
+      <div class="grid">
+        <article class="feature"><div class="mark">01</div><strong>矩形框选</strong><p>基于全屏覆盖层拖拽选区，支持调整边缘、移动选区、回车确认和 Esc 取消。</p></article>
+        <article class="feature"><div class="mark">02</div><strong>全屏捕获</strong><p>一次抓取整个虚拟桌面，适配多显示器布局和负坐标显示器。</p></article>
+        <article class="feature"><div class="mark">03</div><strong>JPG 质量</strong><p>质量范围 0-100，截图后自动写入剪贴板，并可按策略保存到默认目录或另存为。</p></article>
+        <article class="feature"><div class="mark">04</div><strong>全局热键</strong><p>默认 Ctrl+Shift+S，使用 RegisterHotKey 接入系统级触发，并显示冲突反馈。</p></article>
+        <article class="feature"><div class="mark">05</div><strong>悬浮按钮</strong><p>独立置顶工具窗，可拖动、吸附屏幕边缘，并在重启后恢复位置。</p></article>
+        <article class="feature"><div class="mark">06</div><strong>未打包工作流</strong><p>直接构建并启动 exe，配置落在当前用户 LocalAppData，适合快速迭代和本地使用。</p></article>
+      </div>
+    </section>
+
+    <section id="assets" class="wrap">
+      <div class="section-head">
+        <h2>图标与 Logo</h2>
+        <p>图标由内置图像生成工具创建，再本地导出为 WinUI 资产尺寸和文档展示图。</p>
+      </div>
+      <div class="showcase">
+        <div class="asset"><img src="WinUIShot/Assets/Brand/winuishot-icon.png" alt="App icon"></div>
+        <div class="asset"><img src="WinUIShot/Assets/Brand/winuishot-wide-logo.png" alt="Wide logo"></div>
+      </div>
+    </section>
+
+    <section id="build" class="wrap">
+      <div class="section-head">
+        <h2>构建运行</h2>
+        <p>目标平台为 x64，当前项目采用未打包模式，构建后从输出目录直接启动。</p>
+      </div>
+      <pre><code>dotnet build .\WinUIShot\WinUIShot.csproj -c Debug -p:Platform=x64
+.\WinUIShot\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\WinUIShot.exe</code></pre>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    WinUIShot · WinUI 3 + Windows App SDK · Built for fast desktop capture.
+  </footer>
+</body>
+</html>

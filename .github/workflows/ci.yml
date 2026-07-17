@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winuishot-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT_PATH: WinUIShot/WinUIShot.csproj
+  CONFIGURATION: Release
+  PLATFORM: x64
+  RUNTIME: win-x64
+  PUBLISH_DIR: artifacts/publish/WinUIShot-win-x64
+  ARTIFACT_NAME: WinUIShot-win-x64
+
+jobs:
+  build:
+    name: Build and package win-x64
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+          architecture: x64
+
+      - name: Show .NET info
+        shell: pwsh
+        run: dotnet --info
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore $env:PROJECT_PATH -r $env:RUNTIME -p:Platform=$env:PLATFORM
+
+      - name: Build
+        shell: pwsh
+        run: dotnet build $env:PROJECT_PATH -c $env:CONFIGURATION -r $env:RUNTIME -p:Platform=$env:PLATFORM --no-restore
+
+      - name: Publish self-contained app
+        shell: pwsh
+        run: dotnet publish $env:PROJECT_PATH -c $env:CONFIGURATION -r $env:RUNTIME --self-contained true -p:Platform=$env:PLATFORM -p:WindowsAppSDKSelfContained=true -p:PublishSingleFile=false -p:PublishReadyToRun=false -p:PublishTrimmed=false -o $env:PUBLISH_DIR
+
+      - name: Package zip
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $rawVersion = if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $env:GITHUB_REF_NAME
+          } else {
+            $env:GITHUB_SHA.Substring(0, 7)
+          }
+
+          $version = $rawVersion -replace '[^0-9A-Za-z._-]', '-'
+          $packageName = "WinUIShot-$version-win-x64.zip"
+          $packageDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts/package'
+          $publishDir = Join-Path $env:GITHUB_WORKSPACE $env:PUBLISH_DIR
+          $zipPath = Join-Path $packageDir $packageName
+
+          New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
+          if (Test-Path $zipPath) {
+            Remove-Item $zipPath -Force
+          }
+
+          Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $zipPath -Force
+
+          "package_path=$zipPath" >> $env:GITHUB_OUTPUT
+          "package_name=$packageName" >> $env:GITHUB_OUTPUT
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ steps.package.outputs.package_path }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      - name: Download package artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: release-artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: release-artifacts/*.zip
+          generate_release_notes: true

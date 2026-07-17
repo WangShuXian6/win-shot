@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "WinUIShot (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "WinUIShot (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
