@@ -1,5 +1,6 @@
 using System.Text.Json;
 using WinUIShot.Models;
+using Drawing = System.Drawing;
 
 namespace WinUIShot.Services;
 
@@ -71,5 +72,12 @@ public sealed class SettingsService
 
         if (settings.Hotkey is null)
             settings.Hotkey = new AppHotkey();
+
+        var annotationColor = Drawing.Color.FromArgb(settings.AnnotationColorArgb);
+        settings.AnnotationColorArgb = Drawing.Color.FromArgb(
+            255,
+            annotationColor.R,
+            annotationColor.G,
+            annotationColor.B).ToArgb();
     }
 }

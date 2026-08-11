@@ -203,6 +203,8 @@ public sealed class AppHotkey
 
 public sealed class AppSettings
 {
+    public const int DefaultAnnotationColorArgb = unchecked((int)0xFFE63737);
+
     public int JpegQuality { get; set; } = 90;
 
     public string DefaultSaveFolder { get; set; } =
@@ -215,6 +217,8 @@ public sealed class AppSettings
     public SaveBehavior SaveBehavior { get; set; } = SaveBehavior.AutoSaveToDefaultFolder;
 
     public bool CopyJpegFileToClipboard { get; set; } = true;
+
+    public int AnnotationColorArgb { get; set; } = DefaultAnnotationColorArgb;
 
     public int? FloatingWindowX { get; set; }
 
@@ -232,6 +236,7 @@ public sealed class AppSettings
             DefaultCaptureMode = DefaultCaptureMode,
             SaveBehavior = SaveBehavior,
             CopyJpegFileToClipboard = CopyJpegFileToClipboard,
+            AnnotationColorArgb = AnnotationColorArgb,
             FloatingWindowX = FloatingWindowX,
             FloatingWindowY = FloatingWindowY,
             StartMainWindowVisible = StartMainWindowVisible

@@ -229,17 +229,18 @@ public sealed partial class MainWindow : Window
         if (mode == CaptureMode.Window)
             return BuildWindowBitmap(captured);
 
-        using var selector = new RegionSelectionForm(captured.Bitmap, captured.VirtualBounds);
+        using var selector = new RegionSelectionForm(
+            captured.Bitmap,
+            captured.VirtualBounds,
+            App.SettingsService.Settings.AnnotationColorArgb);
         var result = selector.ShowDialog();
+
+        PersistAnnotationColor(selector.SelectedAnnotationColorArgb);
 
         if (result != System.Windows.Forms.DialogResult.OK)
             return null;
 
-        var selection = selector.SelectedVirtualBounds;
-        if (selection.Width <= 1 || selection.Height <= 1)
-            return null;
-
-        return _screenshotService.Crop(captured, selection);
+        return selector.CreateSelectedBitmap();
     }
 
     private global::System.Drawing.Bitmap? BuildWindowBitmap(CapturedScreen captured)
@@ -255,6 +256,17 @@ public sealed partial class MainWindow : Window
             return null;
 
         return _screenshotService.Crop(captured, selection);
+    }
+
+    private static void PersistAnnotationColor(int annotationColorArgb)
+    {
+        var current = App.SettingsService.Settings;
+        if (current.AnnotationColorArgb == annotationColorArgb)
+            return;
+
+        var updated = current.Clone();
+        updated.AnnotationColorArgb = annotationColorArgb;
+        App.SettingsService.Replace(updated);
     }
 
     private async Task<string?> AutoSaveAsync(byte[] bytes, string folder)

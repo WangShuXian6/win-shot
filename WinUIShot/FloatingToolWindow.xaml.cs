@@ -9,7 +9,8 @@ namespace WinUIShot;
 
 public sealed partial class FloatingToolWindow : Window
 {
-    private const int FloatingWindowSize = 72;
+    private const int FloatingWindowSizeDip = 72;
+    private const int DefaultDpi = 96;
 
     private IntPtr _hwnd;
     private AppWindow? _appWindow;
@@ -48,12 +49,17 @@ public sealed partial class FloatingToolWindow : Window
                                              NativeMethods.GetSystemMetrics(NativeMethods.SM_CXVIRTUALSCREEN) - 96);
         int y = settings.FloatingWindowY ?? (NativeMethods.GetSystemMetrics(NativeMethods.SM_YVIRTUALSCREEN) + 120);
 
-        PointInt32 visiblePosition = GetVisiblePosition(x, y);
+        // AppWindow sizes use physical pixels, while the XAML surface is measured in DIPs.
+        // Move first so GetDpiForWindow reports the DPI of the monitor that owns the
+        // restored position, then size the HWND to exactly 72 DIPs on that monitor.
+        _appWindow?.Move(new PointInt32(x, y));
+        int physicalWindowSize = GetPhysicalWindowSize();
+        PointInt32 visiblePosition = GetVisiblePosition(x, y, physicalWindowSize, physicalWindowSize);
         _appWindow?.MoveAndResize(new RectInt32(
             visiblePosition.X,
             visiblePosition.Y,
-            FloatingWindowSize,
-            FloatingWindowSize));
+            physicalWindowSize,
+            physicalWindowSize));
 
         if (settings.FloatingWindowX != visiblePosition.X ||
             settings.FloatingWindowY != visiblePosition.Y)
@@ -66,7 +72,7 @@ public sealed partial class FloatingToolWindow : Window
         ApplySmoothWindowCorners();
     }
 
-    private static PointInt32 GetVisiblePosition(int x, int y)
+    private PointInt32 GetVisiblePosition(int x, int y, int windowWidth, int windowHeight)
     {
         var point = new NativeMethods.POINT(x, y);
         IntPtr monitor = NativeMethods.MonitorFromPoint(point, NativeMethods.MONITOR_DEFAULTTONEAREST);
@@ -79,12 +85,25 @@ public sealed partial class FloatingToolWindow : Window
         if (!NativeMethods.GetMonitorInfo(monitor, ref info))
             return new PointInt32(x, y);
 
-        int maxX = Math.Max(info.rcWork.Left, info.rcWork.Right - FloatingWindowSize);
-        int maxY = Math.Max(info.rcWork.Top, info.rcWork.Bottom - FloatingWindowSize);
+        int maxX = Math.Max(info.rcWork.Left, info.rcWork.Right - windowWidth);
+        int maxY = Math.Max(info.rcWork.Top, info.rcWork.Bottom - windowHeight);
 
         return new PointInt32(
             Math.Clamp(x, info.rcWork.Left, maxX),
             Math.Clamp(y, info.rcWork.Top, maxY));
+    }
+
+    private int GetPhysicalWindowSize()
+    {
+        uint dpi = _hwnd == IntPtr.Zero ? 0 : NativeMethods.GetDpiForWindow(_hwnd);
+        if (dpi == 0)
+            dpi = DefaultDpi;
+
+        return Math.Max(
+            FloatingWindowSizeDip,
+            (int)Math.Round(
+                FloatingWindowSizeDip * dpi / (double)DefaultDpi,
+                MidpointRounding.AwayFromZero));
     }
 
     public void HideTemporarily()
@@ -291,8 +310,9 @@ public sealed partial class FloatingToolWindow : Window
         if (!NativeMethods.GetMonitorInfo(monitor, ref info))
             return;
 
-        int width = _appWindow.Size.Width;
-        int height = _appWindow.Size.Height;
+        int physicalWindowSize = GetPhysicalWindowSize();
+        int width = physicalWindowSize;
+        int height = physicalWindowSize;
 
         int left = info.rcWork.Left;
         int top = info.rcWork.Top;
@@ -317,7 +337,7 @@ public sealed partial class FloatingToolWindow : Window
         newX = Math.Clamp(newX, left, right - width);
         newY = Math.Clamp(newY, top, bottom - height);
 
-        _appWindow.Move(new PointInt32(newX, newY));
+        _appWindow.MoveAndResize(new RectInt32(newX, newY, width, height));
 
         App.SettingsService.Settings.FloatingWindowX = newX;
         App.SettingsService.Settings.FloatingWindowY = newY;
